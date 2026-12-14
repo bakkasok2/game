@@ -51,6 +51,15 @@ body:has(#race[hidden]) #mix{right:3%;top:calc(4% + 53px)}
 }
 @media(max-width:850px) and (min-height:571px){#driveHint{right:50%;transform:translateX(50%)}}
 @media(max-height:420px){#driveHint{font-size:12px;padding:5px 9px}}
+
+dialog:has(.drivers){width:min(94%,870px)}
+.drivers{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.drivers button{font-size:16px;font-weight:700;background:#1d232d;padding:6px 6px 12px}
+.drivers button:hover{background:#313b49;border-color:#e2ebff}
+.drivers button.selected{border-color:#ff4335;background:#432429}
+.drivers canvas{height:auto;aspect-ratio:34/22;object-fit:contain;border-radius:4px}
+@media(max-width:600px) and (orientation:portrait){.drivers{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.drivers button{font-size:14px;padding:3px 3px 6px}.drivers canvas{height:min(13vh,30vw);margin-bottom:3px}}
+@media(max-height:500px) and (orientation:landscape){.drivers canvas{height:20vh;margin-bottom:2px}.drivers button{font-size:13px;padding:2px}dialog:has(.drivers) h2{margin:0 0 10px}}
 </style><canvas id="world"></canvas><canvas id="view"></canvas><div id="menu"><header>BOOST<b>BAY</b></header><div id="title"></div><div id="tools"><button id="sound" aria-label="소리"></button><button id="help" aria-label="조작 방법"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4M12 20v.2"/></svg></button></div>
 <nav><button></button><button></button><button></button><div id="driveHint"><b class="keyTip">키보드 방향키</b><span class="keyTip"><kbd>↑</kbd>가속</span><span class="keyTip"><kbd>↓</kbd>감속</span><span class="keyTip"><kbd>←</kbd><kbd>→</kbd>방향 전환</span><b class="touchTip">자동 가속</b><span class="touchTip"><kbd>◀</kbd><kbd>▶</kbd>버튼으로 방향 전환</span></div><button id="start" aria-describedby="driveHint"><i></i>레이스 시작</button></nav></div>
 <div id="race" hidden><div id="count"></div><div id="hud"><b id="rank"></b><b id="lap"></b><b id="clock"></b><button id="pause" aria-label="일시 정지">Ⅱ</button></div><div id="speed"></div><div id="touch"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="Shift">드리프트</button><button data-k=" ">부스터</button></div></div>
@@ -58,9 +67,178 @@ body:has(#race[hidden]) #mix{right:3%;top:calc(4% + 53px)}
 <div id="mix"><button id="musicSwitch" type="button" aria-label="배경음악" aria-pressed="true" title="배경음악 · Redline (M)"><svg viewBox="0 0 24 24"><path d="M9 17V5L21 2v12M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg><span>Redline</span></button>
 <button id="volumeBtn" aria-expanded="false" aria-controls="levels"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg>볼륨</button>
 <div id="levels" hidden></div></div><dialog id="modal"></dialog><script>const C=()=>document.createElement('canvas'),pi=Math.PI,sin=Math.sin,cos=Math.cos,paint=[0xf63427,0x1887ff,0xffba09,0x12d29c,0x954fff,0xff5e9b],fur=[0xff8125,0xffe9d1,0x86593e,0xf7fbff,0x4adfc5,0xffafc5],ink=0x14203a,black=0x202637,white=0xfffbef
+function animal(d,draw){
+ const dark=0x201824,cream=0xffe7bc,snow=0xfffaf0,pink=0xd97273,amber=0xd48224
+ // Coordinates in head radii, positive depth toward the nose.
+ const h=[1.59,1.56,1.56,1.54,1.87,1.85,1.57,1.53][d],scale=[.37,.4,.39,.385,.36,.37,.38,.41][d]
+ function f(x,y,z,w,b,l,c,r=0,t=0,tip=0,mat=0){
+  draw(scale*x,h+y*scale,.08-scale*z,scale*w,scale*b,scale*l,c,r,t,tip,mat)
+ }
+ const both=fn=>{fn(-1);fn(1)}
+ function eyes(x,y,z,r,iris,slit=false){
+  both(s=>{
+   f(s*x,y,z,r,r*1.18,r*.63,0x16121c)
+   f(s*x,y,z+r*.29,r*.86,r*1.01,r*.51,iris)
+   f(s*x,y+.009,z+r*.55,r*(slit?.31:.595),r*.83,r*.4,0x090912,0,0,0,1)
+   f(s*x-.035,y+.059,z+r*.9,r*.248,r*.248,.021,snow,0,0,0,2)
+   f(s*x+.037,y-.037,z+r*.91,.014,.014,.012,cream,0,0,0,2)
+  })
+ }
+ function ears(x,y,z,r,c,inner){
+  both(s=>{
+   f(x*s,y,z,r,r,.18,c)
+   f(x*s,y,z+.113,r*.71,r*.7,.104,inner)
+  })
+ }
+ function muzzle(y,z,r,c,nose=dark){
+  f(0,y-.17,z-.045,.37*r,.19*r,.19*r,dark)
+  f(0,y-.24,z+.012,.31*r,.155*r,.18*r,c)
+  both(s=>{
+   f(.216*r*s,y,z,.311*r,.241*r,.215*r,c)
+   for(let [i,j] of [[.27,.03],[.35,-.034],[.21,-.05]])f(s*i*r,y+j*r,z+.205*r,.018,.018,.014,0x795343)
+  })
+  f(0,y+.143*r,z+.185*r,.176*r,.119*r,.106*r,nose,0,0,-.47)
+  f(-.044,y+.185*r,z+.277*r,.056,.014,.014,0x886469)
+ }
+ if(d===0){
+  // Overlapping locks cover the crown and nape.
+  f(0,-.05,-.22,1.19,1.18,.98,0x6b2615)
+  for(let j=0;j<16;j++){
+   let a=j*Math.PI/8,x=Math.sin(a),y=Math.cos(a)
+   f(.98*x,.99*y,-.14,.31,.47,.51,[0x872d12,0xa83f15,0x712419][j%3],-a,0,.63)
+   f(.85*x,.85*y,.28,.235,.37,.33,[0xb74a18,0xd2601b,0x9b3412][j%3],-a,0,.45)
+   f(.68*x,.68*y,-.79,.25,.48,.245,0x903014,-a,0,.56)
+  }
+  ears(.8,.67,.47,.265,0xe59635,0x743421)
+  f(0,.015,.32,.909,.91,.77,0xe99228)
+  both(s=>{f(.361*s,.069,1,.236,.21,.085,cream);f(.38*s,.307,1,.248,.068,.074,0x64260f,.23*s)})
+  eyes(.365,.062,1.065,.146,amber)
+  f(0,-.11,1.04,.19,.3,.157,0xffb742)
+  muzzle(-.358,1.058,1.03,cream)
+  for(let j=-1;j<=1;j++)f(.209*j,.825,.75,.144,.296,.161,j===0?0xb84411:0x973614,-.38+j*.18,0,.67)
+ }else if(d===1){
+  ears(.764,.679,-.06,.323,dark,cream)
+  both(s=>f(s*.78,.7,-.209,.155,.167,.064,snow))
+  f(0,0,0,1,.951,.874,0xef6d12)
+  both(s=>{
+   f(s*.684,-.315,.43,.38,.335,.243,cream,-s*.5,0,.46)
+   f(s*.376,.168,.775,.269,.2,.096,snow,s*.33)
+   f(s*.4,.303,.782,.24,.055,.06,dark,s*.32)
+   for(let j=0;j<3;j++){
+    const y=.475-j*.308,x=Math.sqrt(1-y*y/.905)
+    f(s*x*.918,y,.212,.074,.118,.414,dark,-s*y,-.18)
+    f(s*x*.925,y,-.241,.072,.123,.392,dark,-s*y,.19)
+    f(s*.72,y-.06,.57,.235,.061,.059,dark,s*.32)
+   }
+  })
+  for(let j=-2;j<=2;j++){
+   let x=j*.29,v=Math.sqrt(1-x*x)
+   f(x,.693*v,-.395*v,.081,.445,.401,dark,-x,-.35,.38)
+   f(x,.845*v,.201*v,.08,.155,.452,dark,-x,-.3)
+   f(x,.54*v,.669*v,.076,.256,.082,dark,-.5*x,-.56,-.69)
+   f(x,.05,-.846*v,.065,.441,.058,dark,x*.24,0,-.75)
+  }
+  eyes(.373,.044,.846,.151,0xf6aa25)
+  muzzle(-.337,.882,1.06,snow)
+ }else if(d===2){
+  f(0,.025,0,.92,.944,.815,0xb95d24)
+  f(0,.064,.625,.223,.786,.234,snow)
+  f(0,-.382,.43,.778,.457,.433,cream)
+  both(s=>{
+   f(.916*s,-.062,-.025,.36,.874,.419,0x56241a,.235*s,.21,.36)
+   f(1.04*s,-.32,.042,.254,.538,.39,0x743420,.175*s,.22,.26)
+   f(.39*s,.307,.714,.155,.071,.067,cream,.19*s)
+  })
+  f(-.37,.043,.68,.315,.361,.139,0x66301b)
+  eyes(.381,.047,.795,.163,0x925026)
+  f(0,-.5,.92,.39,.294,.143,dark)
+  f(0,-.68,1.024,.197,.268,.093,0xf26572)
+  f(0,-.645,1.114,.012,.128,.01,0xab3546)
+  f(0,-.307,.88,.521,.306,.321,cream)
+  f(0,-.185,1.155,.252,.164,.124,dark,0,0,-.32)
+  both(s=>f(s*.129,-.189,1.26,.049,.039,.025,0x07060a))
+ }else if(d===3){
+  const slate=0x414b66
+  both(s=>{
+   f(.661*s,.774,0,.313,.623,.25,slate,-s*.39,0,.94)
+   f(.684*s,.809,.151,.2,.419,.138,pink,-s*.39,0,.96)
+  })
+  f(0,0,0,1.012,.823,.823,slate)
+  f(0,-.312,.404,.854,.442,.42,snow)
+  f(0,-.116,.738,.19,.468,.109,snow,0,0,.8)
+  for(let j=-1;j<=1;j++)f(.275*j,.52,.524,.061,.248,.087,0x151a31,-.32*j,-.68,-.73)
+  eyes(.419,.014,.74,.202,0x42d5ac,true)
+  muzzle(-.356,.862,.836,snow,0xe37e82)
+  both(s=>{for(let j=-1;j<=1;j++)f(.836*s,-.351+j*.106,.866,.469,.014,.014,0xfff7ef,s*j*.17)})
+ }else if(d===4){
+  for(let j=0;j<=22;j++){
+   let a=j/22
+   f(0,-1.81+1.75*a,-.223-.29*Math.sin(a*Math.PI)+a*.354,.257+.121*(1-a),.292,.315,snow)
+  }
+  both(s=>{for(let j=0;j<4;j++)f(s*(.59+j*.072),-1.75+j*.095,-.24-j*.21,.245,.162,.647,snow,.1*s,-.51,.4)})
+  f(0,0,.212,.623,.644,.71,snow)
+  both(s=>f(.329*s,.033,.751,.232,.195,.11,dark,s*.13))
+  eyes(.359,.057,.828,.101,0x774223)
+  f(0,-.16,.824,.328,.259,.281,dark)
+  f(0,-.314,1.19,.335,.108,.62,dark,0,.105)
+  f(0,-.227,1.17,.338,.162,.626,0xff7819,0,.156)
+  f(0,.012,.973,.166,.172,.148,0x171421)
+  both(s=>f(.147*s,-.125,1.31,.031,.019,.091,0x65210c,0,.19))
+ }else if(d===5){
+  const gold=0xffb937,brown=0x914119
+  f(0,-1.135,-.232,.389,1.08,.421,gold,0,-.19)
+  for(let j=0;j<7;j++)f(0,-1.74+j*.315,-.73+j*.062,.096,.271,.18,0x64321d,0,-.54,.52)
+  both(s=>{
+   for(let j=0;j<4;j++)f(.331*s,-1.67+j*.311,-.35+j*.07,.087,.138,.174,brown)
+   f(s*.384,.841,0,.101,.416,.103,gold,-s*.154)
+   f(s*.439,1.19,0,.157,.147,.159,0x69351e)
+   f(s*.817,.453,0,.212,.448,.163,gold,-1.04*s,0,.51)
+   f(s*.827,.463,.105,.123,.318,.094,0xae5629,-1.04*s,0,.44)
+  })
+  f(0,0,0,.745,.825,.693,gold)
+  for(let j=0;j<5;j++)for(let k=0;k<6;k++){
+   let a=k*1.047+j*.53,y=(j-2)*.293,u=Math.sqrt(1-y*y/.68)
+   if(Math.cos(a)>.35&&j<4)continue
+   f(.701*u*Math.sin(a),y,.646*u*Math.cos(a),.113,.139,.118,brown,a)
+  }
+  eyes(.388,.084,.591,.14,0x733816)
+  f(0,-.424,.668,.637,.387,.524,0xffd592)
+  both(s=>f(.253*s,-.321,1.127,.081,.057,.048,0x70321d,-s*.37))
+  f(0,-.596,1.116,.227,.024,.039,brown)
+ }else if(d===6){
+  const tan=0xffc48a,coffee=0x542619
+  ears(1.003,.02,0,.435,coffee,0xe79561)
+  both(s=>f(s*1.052,.01,.211,.168,.193,.061,0x9b4928))
+  f(0,.055,0,.918,.95,.801,coffee)
+  both(s=>f(.32*s,.122,.577,.46,.53,.237,tan,-s*.24))
+  for(let j=-1;j<=1;j++)f(j*.196,.944,.012,.171,.313,.155,0x73341c,-.473+j*.24,0,.78)
+  eyes(.344,.091,.799,.169,0x9f5323)
+  f(0,-.376,.682,.683,.412,.347,tan)
+  both(s=>{
+   f(.087*s,-.217,1,.046,.039,.032,coffee)
+   f(.199*s,-.51,1,.216,.027,.027,coffee,s*.204)
+  })
+  f(0,-.54,.997,.29,.031,.044,coffee)
+ }else{
+  const ash=0x80748e
+  ears(.734,.697,-.263,.224,ash,0xcd8297)
+  f(0,.011,-.106,1.029,.789,.834,ash)
+  both(s=>f(.502*s,.474,.271,.313,.337,.321,ash))
+  eyes(.493,.43,.57,.135,0x945a3d)
+  f(0,-.389,.669,.888,.417,.503,0x584454)
+  both(s=>f(s*.447,-.67,1,.114,.19,.097,cream,-s*.133,0,-.36))
+  f(0,-.194,.815,.946,.478,.584,0xb68d9e)
+  both(s=>{
+   f(s*.451,.052,1.223,.185,.147,.093,0xd7a6b0)
+   f(s*.451,.069,1.283,.111,.088,.059,0x492d42)
+   for(let j=0;j<3;j++)f(s*(.49+.085*j),-.237+(j%2)*.058,1.321-j*.046,.027,.026,.019,0x825365)
+  })
+ }
+}
+
 function model(k,d,angle,n,mode=0,pitch=.24){
 let canvas=C();canvas.width=n;canvas.height=Math.round(n*.84)
-let ctx=canvas.getContext('2d'),img=ctx.createImageData(n,canvas.height),buf=img.data,depth=new Float32Array(n*canvas.height).fill(-100),s=n/(mode===2?2.95:mode===1?4.55:5.1),ca=cos(angle),sa=sin(angle),cp=cos(pitch),sp=sin(pitch),base=mode===2?2.11:mode===1?.77:1.48
+let ctx=canvas.getContext('2d'),img=ctx.createImageData(n,canvas.height),buf=img.data,depth=new Float32Array(n*canvas.height).fill(-100),s=n/(mode===2?(d===5?3.49:3.13):mode===1?4.55:5.1),ca=cos(angle),sa=sin(angle),cp=cos(pitch),sp=sin(pitch),base=mode===2?[2.39,2.3,2.25,2.31,2.33,2.57,2.3,2.24][d]:mode===1?.77:1.48
 function tri(a,b,c){
 let u=b[0]-a[0],v=b[1]-a[1],w=c[0]-a[0],t=c[1]-a[1],den=u*t-w*v
 if(Math.abs(den)<.0001)return
@@ -74,15 +252,15 @@ depth[i]=z
 for(let j=0;j<3;j++)buf[i*4+j]=a[3+j]*h+b[3+j]*l+c[3+j]*r
 buf[i*4+3]=255
 }}
-function shape(x,y,z,A,B,D,col,e=1,roll=0,tilt=0){
-let rows=[],m=n>400?32:16,q=m*2,cr=cos(roll),sr=sin(roll),ct=cos(tilt),st=sin(tilt)
+function shape(x,y,z,A,B,D,col,e=1,roll=0,tilt=0,tip=0){
+let rows=[],m=Math.max(A,B,D)<.24?8:n>400?28:16,q=m*2,cr=cos(roll),sr=sin(roll),ct=cos(tilt),st=sin(tilt)
 function pow(v,p){return Math.sign(v)*Math.abs(v)**p}
 function rot(a,b,c){let j=b*ct-c*st,k=b*st+c*ct;return [a*cr-j*sr,j*cr+a*sr,k]}
 for(let i=0;i<=m;i++){
 let row=[],f=pi*(i/m-.5)
 for(let j=0;j<=q;j++){
 let g=2*pi*j/q,U=cos(f)*cos(g),V=sin(f),W=cos(f)*sin(g)
-let [a,b,c]=rot(A*pow(U,e),B*pow(V,e),D*pow(W,e)),[nx,ny,nz]=rot(pow(U,2-e)/A,pow(V,2-e)/B,pow(W,2-e)/D)
+let [a,b,c]=rot(A*pow(U,e)*(1-tip*V),B*pow(V,e),D*pow(W,e)*(1-tip*V)),[nx,ny,nz]=rot(pow(U,2-e)/A,pow(V,2-e)/B,pow(W,2-e)/D)
 a+=x;b+=y-base;c+=z
 let Z=c*ca-a*sa,X=a*ca+c*sa,Y=b*cp-Z*sp,F=Z*cp+b*sp,L=Math.hypot(nx,ny,nz),xx=(nx*ca+nz*sa)/L,zz=(nz*ca-nx*sa)/L,yy=ny/L
 let light=.72+.28*yy+.19*zz-.22*xx,shine=90*Math.max(0,-.38*xx+.62*yy+.685*zz)**22+26*(1-Math.abs(zz*cp+yy*sp))**3
@@ -127,27 +305,10 @@ for(let i of [-1,1]){
 shape(i*.47,1.41,.2,.19,.19,.4,0x204477,.8,0,.27)
 shape(i*.43,1.32,.59,.205,.19,.22,white)
 }
-shape(0,2.32,-.14,.923,.833,.825,H,.85)
-for(let i of [-1,1]){
-let tall=d===1?.54:d===2?.24:.33
-if(d!==4){
-shape(i*.62,2.933,-.19,.245,tall,.203,d===3?black:H,d===0?.87:1,-i*.42)
-shape(i*.62,2.933,-.056,.137,tall*.67,.08,0xff9c90,1,-i*.42)}
-else shape(i*.39,3.06,-.12,.18,.225,.18,0xffd532)
-shape(i*.306,2.125,.465,.455,.36,.265,white)
-if(d===3)shape(i*.367,2.37,.563,.216,.24,.135,black)
-shape(i*.34,2.35,.666,.096,.159,.075,0x121125)
-shape(i*.321,2.411,.733,.029,.034,.018,white)
-shape(i*.55,2.135,.695,.101,.049,.027,0xff9987)
-}
-shape(0,2.164,.731,.099,.068,.064,ink)
-shape(0,2.018,.727,.123,.075,.041,0x52263a)
-shape(0,1.99,.758,.076,.032,.018,0xff7a79)
-box(0,2.751,-.136,.88,.092,.791,ink)
-for(let i of [-1,1]){
-for(let [b,p,z] of [[.235,0xffc217,.5],[.195,ink,.54],[.145,0x245588,.59]])shape(i*.348,2.8,z,b*1.43,b,.1,p,.7,i*.09)
-shape(i*.405,2.843,.688,.087,.019,.011,0x8af5ff,.6,.75)
-}
+animal(d,(x,y,z,w,h,l,c,r,t,tip)=>{
+ const q=mode===2?1.77:1.49
+ shape(x*q,2.36+(y-1.57)*q,-z*q,w*q,h*q,l*q,c,1,r,-t,tip)
+})
 }
 ctx.putImageData(img,0,0);return canvas}
 
@@ -55197,8 +55358,24 @@ let e=a.length/3-6
 for(let i=1;i<5;i++)ix.push(0,i,i+1,e,e+i+1,e+i)
 let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(a,3));geo.setIndex(ix);geo=geo.toNonIndexed();geo.computeVertexNormals();return geo
 }
-function pilot(d){
-let {box,ball,tube,finish}=batch(),c=teams[d],a=[0xffffff,0x081a49,0x201813,0xf5ffff,0x180e28,0xf42129][d],visor=[0x173149,0xf0731c,0x25313e,0x163f51,0xff4432,0x125eef][d]
+const pieces=new Map()
+function piece(tip,detail){
+ let key=tip+'-'+detail
+ if(!pieces.has(key)){
+  let g=new T.SphereGeometry(1,detail,detail*.65|0),pos=g.attributes.position
+  if(tip){
+   for(let i=0;i<pos.count;i++){
+    let weight=1-tip*pos.getY(i)
+    pos.setXYZ(i,pos.getX(i)*weight,pos.getY(i),pos.getZ(i)*weight)
+   }
+   g.computeVertexNormals()
+  }
+  pieces.set(key,g)
+ }
+ return pieces.get(key)
+}
+function pilot(d,detail=1){
+let {box,ball,tube,part,finish}=batch(),c=[0xb81121,0x192432,0x1c69dc,0x09867c,0x2855bb,0x386b34,0xff5622,0x6c37be][d],a=0xffffff
 ball(0,.94,.19,.361,.438,.256,carbon)
 for(let s of [-1,1]){
 ball(.315*s,1.025,.055,.13,.135,.306,c,1,.43,-s*.24)
@@ -55206,25 +55383,15 @@ ball(s*.247,1.005,-.241,.105,.109,.135,carbon,0,.22)
 box(.145*s,1.096,-.02,.052,.32,.046,a,0,.28,0,s*.28)
 }
 tube(0,1.212,.14,.241,.09,.24,carbon)
-ball(0,1.48,.105,.338,.336,.345,c,1)
-ball(0,1.502,.092,.345,.203,.359,carbon,1)
-ball(0,1.505,.022,.334,.161,.347,visor,3)
-ball(0,1.595,.002,.303,.024,.279,0x9cdff9,2)
-ball(0,1.335,.03,.298,.157,.334,c,1)
-box(0,1.325,-.283,.169,.056,.04,carbon,0,-.23)
-for(let j=-2;j<=2;j++)box(j*.028,1.327,-.306,.009,.035,.006,alloy)
-for(let s of [-1,1]){
-tube(s*.337,1.493,.096,.067,.024,.067,alloy,1,0,0,Math.PI/2)
-tube(s*.354,1.493,.096,.04,.016,.04,carbon,1,0,0,Math.PI/2)
-ball(s*.11,1.717,.106,.042,.086,.229,a,1)
-box(s*.145,1.48,.402,.038,.264,.044,a,1,0,0,s*.31)
-if(d===2||d===4)box(s*.255,1.71,.16,.047,.135,.32,a,1,.31,0,s*.32)
-}
-box(0,1.649,.382,.504,.04,.192,a,1,.2)
-if(d===1||d===3)box(0,1.664,-.21,.59,.03,.22,a,1,-.1)
+tube(0,1.267,.14,.297,.077,.273,c,0)
+tube(0,1.30,.14,.29,.021,.27,a)
+animal(d,(x,y,z,w,h,l,color,r,t,tip,m)=>{
+ const size=Math.max(w,h,l)
+ part(piece(tip,detail?(size>.23?32:size>.072?18:12):(size>.23?14:8)),x,y,z,w,h,l,color,m,t,0,r)
+})
 return finish()
 }
-function car(k,d){
+function car(k,d,detail=1){
 let {box,ball,tube,part,finish}=batch(),P=liveries[k],A=[0xf4f4f7,0x49edff,0x181818,0xfffcdf,0xfdb644,0xfa1425][k],R=[.369,.347,.433,.35,.38,.374][k],N=[.57,.31,.79,.52,.23,.83][k],Y=[1.02,.91,1.23,.86,1.14,.77][k]
 let body=rows=>part(hull(rows),0,0,0,1,1,1,P,1)
 box(0,.196,0,1.85,.119,3.21,carbon)
@@ -55263,7 +55430,7 @@ for(let j=-4;j<=4;j++)box(j*.172,.211,1.574,.031,.199,.431,carbon,0,-.2)
 box(0,Y,1.441,2.095,.083,.41,carbon,1,-.115)
 box(0,Y+.062,1.637,2.08,.046,.061,P,1)
 box(0,.516,1.586,.25,.081,.041,0xff1104,2)
-let root=finish();root.add(pilot(d));return root
+let root=finish();root.add(pilot(d,detail));return root
 }
 const skies=[['#0357a0','#229ee8','#b5eeff',0x277792],['#672e43','#ff8a4a','#ffd298',0xb86137],['#294679','#92b4dd','#e7f6fc',0xc7dbe2],['#03071a','#232453','#cb4686',0x101324],['#4c436e','#f39786','#ffdec6',0x4b6541],['#113843','#63a3a5','#e2efbb',0x1a4939]]
 function texture(w,h,draw){let c=C();c.width=w;c.height=h;draw(c.getContext('2d'),w,h);let a=new T.CanvasTexture(c);a.colorSpace=T.SRGBColorSpace;a.anisotropy=8;a.wrapS=a.wrapT=T.RepeatWrapping;return a}
@@ -55552,7 +55719,7 @@ index=sel[0];world=trackScene(index);scene.add(world.root);scene.background=skyT
 }
 if(player)release(player);player=car(sel[2],sel[1]);scene.add(player)
 for(let m of others)release(m)
-others=Array.from({length:5},(_,j)=>car((sel[2]+j+1)%6,(sel[1]+j+1)%6));scene.add(...others);angle=0;resize3()
+others=Array.from({length:5},(_,j)=>car((sel[2]+j+1)%6,(sel[1]+j+1)%names[1].length,0));scene.add(...others);angle=0;resize3()
 }
 function draw(now,dt){
 let menu=state==='menu',f=world.frame(menu?46:dist),p=f.at(menu?0:x*5.23),mobile=W/H<1.1
@@ -55586,13 +55753,14 @@ let s=new T.Scene(),camera=new T.PerspectiveCamera(34,340/220,.05,300),obj=i===1
 if(i===2) obj.remove(obj.children.at(-1))
 s.add(obj);s.environment=scene.environment;s.add(new T.HemisphereLight(0xffffff,0xc6b59f,1.6))
 let light=new T.DirectionalLight(0xffeeee,3);light.position.set(3,6,-4);s.add(light)
-camera.position.set(...(i===1?[.55,1.65,-1.44]:[3.8,2.6,-3.5]));camera.lookAt(0,i===1?1.42:.57,0)
+let focus=[1.61,1.54,1.49,1.58,1.61,1.75,1.55,1.46][j],distance=[2.04,1.8,1.76,1.86,2.03,2.26,1.91,1.68][j],angle=j===4?.76:.255
+camera.position.set(...(i===1?[distance*sin(angle),focus+.14,-distance*cos(angle)]:[3.8,2.6,-3.5]));camera.lookAt(0,i===1?focus:.57,0)
 s.background=new T.Color(0x161b23);renderer.setPixelRatio(1);renderer.setSize(340,220,false);renderer.render(s,camera);c.drawImage(element,0,0);thumbs.set(key,b);release(obj);resize3()
 }else c.drawImage(thumbs.get(key),0,0)
 return b}
 return {draw,setup,resize3,bend,thumbnail}
 }
-</script><script>const $=s=>document.querySelector(s),v=$('#view'),g=v.getContext('2d'),nav=document.querySelectorAll('nav button'),dialog=$('#modal'),names=[['코코 비치','루비 캐니언','스노우 피크','미드나잇 시티','벚꽃 고개','민트 정글'],['카이','제이드','로건','이안','레이븐','노바'],['아펙스 R','벡터 X','타이탄 RS','제니스 GT','팬텀 V','스펙터 S']],labels=['트랙','캐릭터','카트'],sel=[0,0,0],memo=new Map(),keys={}
+</script><script>const $=s=>document.querySelector(s),v=$('#view'),g=v.getContext('2d'),nav=document.querySelectorAll('nav button'),dialog=$('#modal'),names=[['코코 비치','루비 캐니언','스노우 피크','미드나잇 시티','벚꽃 고개','민트 정글'],['사자','호랑이','강아지','고양이','백조','기린','원숭이','하마'],['아펙스 R','벡터 X','타이탄 RS','제니스 GT','팬텀 V','스펙터 S']],labels=['트랙','캐릭터','카트'],sel=[0,0,0],memo=new Map(),keys={}
 let W,H,bg,state='menu',last=0,t=0,x=0,speed=0,dist=0,energy=0,turbo=0,rivals=[],place=6,len=0,muted=false,ac,prevCount=0,auto=matchMedia('(pointer:coarse)').matches||innerWidth<851
 function sprite(k,d,a,n,m=0,p=.24){let key=[k,d,a,n,m,p].join();if(!memo.has(key))memo.set(key,model(k,d,a,n,m,p));return memo.get(key)}
 function polygon(c,color,...points){c.fillStyle=color;c.beginPath();for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.closePath();c.fill()}
@@ -55675,14 +55843,14 @@ c.translate(170,110);c.beginPath();for(let u of a)c.lineTo((u.x-(Math.min(...xs)
 c.lineWidth=17;c.strokeStyle='#111824';c.stroke();c.lineWidth=7;c.strokeStyle='white';c.stroke()
 return b}let b=C();b.width=240;b.height=170;let c=b.getContext('2d')
 if(i===0){c.drawImage(landscape(j,480,250),0,0,240,135);rect(c,'#78cc56',0,120,240,60);polygon(c,'white',0,170,135,120,157,120,212,170);polygon(c,'#5c6179',8,170,137,120,154,120,202,170);tree(c,j,53,132,.54)}
-else c.drawImage(i===1?sprite(0,j,-.24,240,2):sprite(j,0,-.67,240,1,.33),0,-12,240,202)
+else c.drawImage(i===1?sprite(0,j,j===4?-.71:-.24,240,2):sprite(j,0,-.67,240,1,.33),0,-12,240,202)
 return b}
 function update(){resize();hd?.setup()
 let titles=['APEX R','VECTOR X','TITAN RS','ZENITH GT','PHANTOM V','SPECTER S'][sel[2]].split(' ')
 $('#title').innerHTML='<small>BOOST BAY &nbsp; / &nbsp; RACING</small>'+titles[0]+'<em>'+titles[1]+'</em><span>'+names[0][sel[0]]+'　 /　 3 LAPS　 /　 6 DRIVERS</span>'
 for(let i=0;i<3;i++){let a=nav[i];a.innerHTML='<span><small>'+labels[i]+'</small>'+names[i][sel[i]]+'</span><svg viewBox="0 0 24 24"><path d="m8 5 7 7-7 7"/></svg>';a.prepend(thumb(i,sel[i]));a.onclick=()=>choose(i)}}
 function openBox(title,html,close=true){dialog.innerHTML='<h2>'+title+'</h2>'+html;if(close){dialog.insertAdjacentHTML('beforeend','<button class="close" aria-label="닫기">×</button>');$('.close').onclick=()=>dialog.close()}dialog.showModal()}
-function choose(i){openBox(labels[i]+' 선택','<section></section>');names[i].forEach((name,j)=>{let b=document.createElement('button');b.innerText=name;b.className=sel[i]===j?'selected':'';b.prepend(thumb(i,j));b.onclick=()=>{sel[i]=j;dialog.close();update();tone(660)};$('section').append(b)})}
+function choose(i){openBox(labels[i]+' 선택',i===1?'<section class=drivers></section>':'<section></section>');names[i].forEach((name,j)=>{let b=document.createElement('button');b.innerText=name;b.className=sel[i]===j?'selected':'';b.prepend(thumb(i,j));b.onclick=()=>{sel[i]=j;dialog.close();update();tone(660)};$('section').append(b)})}
 
 const bgm=$('#redline'),musicButton=$('#musicSwitch')
 let musicWanted=true,bgmGain,bgmSource
@@ -55806,7 +55974,7 @@ $('#help').onclick=()=>openBox('조작 방법','<p>5명의 라이벌과 3바퀴�
 function curve(z){if(hd)return hd.bend(z);let a=z/len*2*pi,i=sel[0];return .72*sin(a*(2+i%3))+.42*sin(a*(5+i)+i)+.16*sin(a*11)}
 function start(){
 panelOpen(false);dialog.close();t=-3;prevCount=4;state='race';x=dist=speed=turbo=0;energy=50;place=6;armMusic();syncMusic();len=1110+sel[0]*112
-rivals=Array.from({length:5},(_,j)=>({z:j*6+7,x:j%2?.54:-.54,v:34+j*1.55,img:hd?null:sprite((sel[2]+j+1)%6,(sel[1]+j+1)%6,pi,180)}))
+rivals=Array.from({length:5},(_,j)=>({z:j*6+7,x:j%2?.54:-.54,v:34+j*1.55,img:hd?null:sprite((sel[2]+j+1)%6,(sel[1]+j+1)%names[1].length,pi,180)}))
 steer=0;sliding=false;if(!hd)for(let a of [-1,0,1])sprite(sel[2],sel[1],pi+a*.26,440)
 $('#menu').hidden=true;$('#race').hidden=false;last=performance.now();tone(440)}
 function home(){state='menu';syncMusic();dialog.close();$('#race').hidden=true;$('#menu').hidden=false}
