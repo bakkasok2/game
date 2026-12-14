@@ -20,17 +20,29 @@ nav{width:90%;max-width:1800px;gap:10px}nav button{height:clamp(82px,12vh,146px)
 @media(max-height:570px){nav button,#start{height:55px;font-size:14px}#title span{display:none}#title{font-size:40px}nav canvas{width:26%}#title small{font-size:12px}}
 </style>
 <style>
-#musicSwitch{position:fixed;right:4%;top:calc(4% + 73px);background:#111827ea;border:1px solid #ffffff55;padding:9px 13px;border-radius:6px;display:flex;align-items:center;gap:9px;font:700 14px Arial,sans-serif;color:white}
+
+#mix{position:fixed;right:4%;top:calc(4% + 73px);display:flex;gap:6px}
+#volumeBtn,#levels{background:#10141bf7;border:1px solid #ffffff40;border-radius:6px;color:white}
+#volumeBtn{display:flex;gap:7px;align-items:center;padding:0 11px;font:bold 14px Arial}
+#volumeBtn svg{width:19px;height:19px}
+#volumeBtn[aria-expanded=true]{border-color:#80eda7}
+#levels{position:absolute;top:calc(100% + 7px);right:0;width:min(280px,93vw);padding:14px 17px;box-shadow:0 10px 32px #0006;max-height:calc(90dvh - 115px);overflow:auto}
+#levels label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;line-height:22px}
+#levels label+label{margin-top:9px}
+#levels output{font:700 14px Arial;color:#80eda7}
+#levels input{grid-column:1/-1;width:100%;margin:0;height:25px;accent-color:#80eda7;touch-action:none;cursor:pointer}
+#musicSwitch{background:#111827ea;border:1px solid #ffffff55;padding:9px 13px;border-radius:6px;display:flex;align-items:center;gap:9px;font:700 14px Arial,sans-serif;color:white}
 #musicSwitch svg{width:18px;height:18px;color:#80eda7}
 #musicSwitch[aria-pressed=false] svg{color:#a1a9bc}
-body:has(#race[hidden]) #musicSwitch{right:3%;top:calc(4% + 53px)}
-@media(max-width:670px),(max-height:540px){#musicSwitch{top:calc(4% + 57px);padding:8px}#musicSwitch span{display:none}#musicSwitch[aria-pressed=false]:after{content:'';position:absolute;width:22px;height:2px;background:#ef665c;transform:rotate(-45deg);left:6px}}
+body:has(#race[hidden]) #mix{right:3%;top:calc(4% + 53px)}
+@media(max-width:670px),(max-height:540px){#mix{top:calc(4% + 57px)}#musicSwitch{padding:8px}#musicSwitch span{display:none}#musicSwitch[aria-pressed=false]:after{content:'';position:absolute;width:22px;height:2px;background:#ef665c;transform:rotate(-45deg);left:6px}}
 </style><canvas id="world"></canvas><canvas id="view"></canvas><div id="menu"><header>BOOST<b>BAY</b></header><div id="title"></div><div id="tools"><button id="sound" aria-label="소리"></button><button id="help" aria-label="조작 방법"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4q-3 1-3 4M12 20v.2"/></svg></button></div>
 <nav><button></button><button></button><button></button><button id="start"><i></i>레이스 시작</button></nav></div>
 <div id="race" hidden><div id="count"></div><div id="hud"><b id="rank"></b><b id="lap"></b><b id="clock"></b><button id="pause" aria-label="일시 정지">Ⅱ</button></div><div id="speed"></div><div id="touch"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="Shift">드리프트</button><button data-k=" ">부스터</button></div></div>
 <audio id="redline" src="./Redline.mp3" preload="auto" loop></audio>
-<button id="musicSwitch" type="button" aria-label="배경음악" aria-pressed="true" title="배경음악 · Redline (M)"><svg viewBox="0 0 24 24"><path d="M9 17V5L21 2v12M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg><span>Redline</span></button>
-<dialog id="modal"></dialog><script>const C=()=>document.createElement('canvas'),pi=Math.PI,sin=Math.sin,cos=Math.cos,paint=[0xf63427,0x1887ff,0xffba09,0x12d29c,0x954fff,0xff5e9b],fur=[0xff8125,0xffe9d1,0x86593e,0xf7fbff,0x4adfc5,0xffafc5],ink=0x14203a,black=0x202637,white=0xfffbef
+<div id="mix"><button id="musicSwitch" type="button" aria-label="배경음악" aria-pressed="true" title="배경음악 · Redline (M)"><svg viewBox="0 0 24 24"><path d="M9 17V5L21 2v12M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg><span>Redline</span></button>
+<button id="volumeBtn" aria-expanded="false" aria-controls="levels"><svg viewBox="0 0 24 24"><path d="M3 6h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg>볼륨</button>
+<div id="levels" hidden></div></div><dialog id="modal"></dialog><script>const C=()=>document.createElement('canvas'),pi=Math.PI,sin=Math.sin,cos=Math.cos,paint=[0xf63427,0x1887ff,0xffba09,0x12d29c,0x954fff,0xff5e9b],fur=[0xff8125,0xffe9d1,0x86593e,0xf7fbff,0x4adfc5,0xffafc5],ink=0x14203a,black=0x202637,white=0xfffbef
 function model(k,d,angle,n,mode=0,pitch=.24){
 let canvas=C();canvas.width=n;canvas.height=Math.round(n*.84)
 let ctx=canvas.getContext('2d'),img=ctx.createImageData(n,canvas.height),buf=img.data,depth=new Float32Array(n*canvas.height).fill(-100),s=n/(mode===2?2.95:mode===1?4.55:5.1),ca=cos(angle),sa=sin(angle),cp=cos(pitch),sp=sin(pitch),base=mode===2?2.11:mode===1?.77:1.48
@@ -55660,62 +55672,139 @@ function choose(i){openBox(labels[i]+' 선택','<section></section>');names[i].f
 const bgm=$('#redline'),musicButton=$('#musicSwitch')
 let musicWanted=true,bgmGain,bgmSource
 try{musicWanted=localStorage.getItem('boostbay.music')!=='off'}catch{}
-bgm.volume=.37
+
+const panel=$('#levels'),volumeBtn=$('#volumeBtn'),vol={},knobs={}
+let motor,blocked=false,fxBus
+function panelOpen(open){panel.hidden=!open;volumeBtn.setAttribute('aria-expanded',String(open))}
+volumeBtn.onclick=()=>panelOpen(panel.hidden)
+document.addEventListener('pointerdown',e=>{if(!$('#mix').contains(e.target))panelOpen(false)})
+for(const [key,label,initial] of [['music','배경음악',55],['engine','엔진 · 부스터',75],['fx','효과음',65]]){
+ let value=initial
+ try{let raw=localStorage.getItem('boostbay.vol.'+key);if(raw!==null&&+raw>=0&&+raw<=100)value=+raw}catch{}
+ let row=document.createElement('label')
+ row.innerHTML=label+'<output>'+value+'%</output><input aria-label="'+label+'" type="range" min="0" max="100" value="'+value+'">'
+ panel.append(row)
+ vol[key]=value/100
+ const slider=knobs[key]=row.querySelector('input')
+ slider.oninput=()=>{
+  vol[key]=+slider.value/100;row.querySelector('output').textContent=slider.value+'%'
+  try{localStorage.setItem('boostbay.vol.'+key,slider.value)}catch{}
+  if(key==='music'&&vol.music&&!musicWanted)setMusic(true)
+  if(muted&&vol[key]){muted=false;sound()}
+  armMusic();syncMusic()
+ }
+ slider.onchange=()=>{if(key==='fx')tone(560);slider.blur()}
+}
 function showMusic(){
- let on=musicWanted&&!muted
- musicButton.setAttribute('aria-pressed',String(on))
- musicButton.querySelector('span').textContent=on?'Redline':'음악 꺼짐'
- musicButton.title='Redline · '+(on?'배경음악 끄기':'배경음악 켜기')+' (M)'
+ let on=musicWanted&&!muted&&vol.music>0
+ musicButton.setAttribute('aria-pressed',String(on&&!blocked))
+ musicButton.querySelector('span').textContent=on?(blocked?'음악 재생':'Redline'):'음악 꺼짐'
+ musicButton.title='Redline · '+(on&&!blocked?'배경음악 끄기':'배경음악 켜기')+' (M)'
+}
+function glide(param,value,time=.045){param.setTargetAtTime(value,ac.currentTime,time)}
+function buildMotor(){
+ const gain=()=>ac.createGain(),out=gain(),rumble=gain(),wind=gain(),whine=gain()
+ for(let g of [out,rumble,wind,whine])g.gain.value=0
+ out.connect(ac.destination)
+ const filter=ac.createBiquadFilter(),air=ac.createBiquadFilter()
+ filter.type='lowpass';filter.Q.value=.55;filter.connect(rumble).connect(out)
+ air.type='bandpass';air.Q.value=.8;air.connect(wind).connect(out)
+ const wave=ac.createPeriodicWave(new Float32Array(17),Float32Array.from([0,.4,1,.23,.65,.21,.4,.12,.3,.07,.22,.09,.15,.03,.08,.03,.05]))
+ function osc(node,shape){
+  const o=ac.createOscillator()
+  if(shape)o.setPeriodicWave(shape)
+  o.connect(node);o.start();return o.frequency
+ }
+ const a=osc(filter,wave),b=osc(filter,wave),jet=osc(whine)
+ whine.connect(out)
+ const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),samples=buf.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
+ const noise=ac.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(air);noise.start()
+ let gear=0,previous=-1
+ return function drive(force=false){
+  const active=state==='race'&&!muted&&!document.hidden
+  if(force)glide(out.gain,active?vol.engine:0,.018)
+  if(!active)return
+  const v=speed,gas=!!(auto||keys.ArrowUp||keys.w||keys.W)&&!(keys.ArrowDown||keys.s||keys.S)
+  const boost=turbo>0,now=ac.currentTime
+  if(!force&&now-previous<.018)return
+  previous=now
+  if(v<1)gear=0
+  if(v>[16,29,41,99][gear])gear++
+  if(v<[0,14,27,39][gear])gear--
+  const rpm=(26+v*[4.7,2.46,1.77,1.34][gear]+(gas?10:0)+(boost?30:0)+1.25*sin(t*24)+.7*sin(t*53))*(.96+sel[2]*.018)
+  glide(a,rpm,boost?.038:.085);glide(b,rpm*1.013+.3,.07)
+  glide(filter.frequency,235+v*10+(gas?310:0)+(boost?900:0))
+  glide(rumble.gain,boost?.36:.074+.0015*v+(gas?.046:0),boost?.024:.09)
+  glide(air.frequency,boost?1700:sliding?2400:520+v*9)
+  glide(wind.gain,(boost?.32:v*.0016)+(sliding?.18:0))
+  glide(jet,350+v*9+rpm*2,.12);glide(whine.gain,boost?.044:0,.065)
+ }
 }
 function armMusic(){
  try{
   ac??=new AudioContext()
-  if(ac.state==='suspended')ac.resume().catch(()=>{})
+  if(ac.state!=='running')ac.resume().catch(()=>{})
   if(!bgmSource){
    bgmSource=ac.createMediaElementSource(bgm)
-   bgmGain=ac.createGain()
+   bgmGain=ac.createGain();bgmGain.gain.value=0
    bgmSource.connect(bgmGain).connect(ac.destination)
-   bgmGain.gain.value=0
-   bgm.volume=1
+   fxBus=ac.createGain();fxBus.connect(ac.destination)
   }
+  if(state==='race'&&!motor)motor=buildMotor()
  }catch{}
 }
 function syncMusic(){
+ motor?.(true)
+ if(fxBus)glide(fxBus.gain,muted?0:vol.fx*1.45,.012)
+ if(!musicWanted||muted||!vol.music||document.hidden||!['menu','race'].includes(state)){bgm.pause();showMusic();return}
+ const level=vol.music*(state==='menu'?.62:t<0?.32:.49)
+ if(bgmGain)glide(bgmGain.gain,level,.09);else bgm.volume=level
+ if(bgm.paused)bgm.play().catch(e=>{if(e.name!=='AbortError'&&bgm.paused){blocked=true;showMusic()}})
  showMusic()
- if(!musicWanted||muted||state!=='race'||t<0){bgm.pause();return}
- if(bgmGain){let g=bgmGain.gain;g.cancelScheduledValues(ac.currentTime);g.setValueAtTime(0,ac.currentTime);g.linearRampToValueAtTime(.34,ac.currentTime+.16)}
- bgm.play().catch(e=>{if(e.name!=='AbortError')musicButton.querySelector('span').textContent='음악 재생'})
 }
-function resetMusic(){bgm.pause();bgm.currentTime=0}
+function setMusic(on){
+ musicWanted=on
+ try{localStorage.setItem('boostbay.music',on?'on':'off')}catch{}
+}
 musicButton.onclick=()=>{
- if(muted) {muted=false;musicWanted=true;sound()}
- else musicWanted=!musicWanted
- try{localStorage.setItem('boostbay.music',musicWanted?'on':'off')}catch{}
- if(musicWanted)armMusic()
- syncMusic();musicButton.blur()
+ const on=muted||blocked||!musicWanted||!vol.music
+ if(muted){muted=false;sound()}
+ setMusic(on);blocked=false
+ if(on&&!vol.music){knobs.music.value=55;knobs.music.oninput()}
+ armMusic();syncMusic();musicButton.blur()
 }
-showMusic()
-function tone(f,d=.1){try{if(muted)return;ac??=new AudioContext();let a=ac.createOscillator(),b=ac.createGain();a.frequency.value=f;b.gain.value=.075;b.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);a.connect(b).connect(ac.destination);a.start();a.stop(ac.currentTime+d)}catch{}}
+function unlock(e){
+ if(musicButton.contains(e.target)||e.target.closest?.('#sound'))return
+ if(!ac||ac.state!=='running'||blocked||bgm.paused&&musicWanted&&state==='menu'){
+  blocked=false;armMusic();syncMusic()
+ }
+}
+for(const type of ['pointerdown','touchend','keydown','click'])document.addEventListener(type,unlock,true)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();syncMusic()})
+bgm.onplaying=()=>{blocked=false;showMusic()}
+function resetMusic(){syncMusic();bgm.currentTime=0}
+function tone(f,d=.1){try{if(muted)return;ac??=new AudioContext();let a=ac.createOscillator(),b=ac.createGain();a.frequency.value=f;b.gain.value=.075;b.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);a.connect(b).connect(fxBus||ac.destination);a.start();a.stop(ac.currentTime+d)}catch{}}
 function sound(){$('#sound').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9'+(muted?'l6 6m0-6-6 6':'q3 3 0 6m3-9q6 6 0 12')+'"/></svg>'}
-$('#sound').onclick=()=>{muted=!muted;sound();syncMusic();tone(600)}
+$('#sound').onclick=()=>{muted=!muted;armMusic();sound();syncMusic();tone(600)}
 $('#help').onclick=()=>openBox('조작 방법','<p>5명의 라이벌과 3바퀴를 달려 먼저 결승선을 통과하세요.</p><p>↑ / W　가속　　↓ / S　감속<br>← → / A D　방향 전환<br>Shift + 방향키　드리프트로 부스터 충전<br>Space　부스터 사용 (50% 이상)<br>M　배경음악 켜기·끄기<br>Esc / P　일시 정지</p><p>모바일에서는 자동으로 가속합니다. 노란 발판을 밟으면 속도가 올라갑니다. 도로 가장자리에 닿으면 감속합니다.</p>')
 function curve(z){if(hd)return hd.bend(z);let a=z/len*2*pi,i=sel[0];return .72*sin(a*(2+i%3))+.42*sin(a*(5+i)+i)+.16*sin(a*11)}
 function start(){
-resetMusic();armMusic();dialog.close();t=-3;prevCount=4;state='race';x=dist=speed=turbo=0;energy=50;place=6;len=1110+sel[0]*112
+panelOpen(false);dialog.close();t=-3;prevCount=4;state='race';x=dist=speed=turbo=0;energy=50;place=6;armMusic();syncMusic();len=1110+sel[0]*112
 rivals=Array.from({length:5},(_,j)=>({z:j*6+7,x:j%2?.54:-.54,v:34+j*1.55,img:hd?null:sprite((sel[2]+j+1)%6,(sel[1]+j+1)%6,pi,180)}))
 steer=0;sliding=false;if(!hd)for(let a of [-1,0,1])sprite(sel[2],sel[1],pi+a*.26,440)
 $('#menu').hidden=true;$('#race').hidden=false;last=performance.now();tone(440)}
-function home(){state='menu';resetMusic();dialog.close();$('#race').hidden=true;$('#menu').hidden=false}
+function home(){state='menu';syncMusic();dialog.close();$('#race').hidden=true;$('#menu').hidden=false}
 function actions(title,msg,again){openBox(title,msg+'<button class="go action">'+(again?'다시 달리기':'계속하기')+'</button><button class="action back">선택 화면</button>',false);$('.go').onclick=again?start:resume;$('.back').onclick=home}
-function pause(){if(state!=='race')return;state='pause';syncMusic();actions('일시 정지','',false)}
+function pause(){if(state!=='race')return;state='pause';panelOpen(false);syncMusic();actions('일시 정지','',false)}
 function resume(){dialog.close();state='race';armMusic();syncMusic();last=performance.now()}
 function finish(){state='done';resetMusic();let key='bestTrack'+sel[0],best=t
 try{best=Math.min(Number(localStorage.getItem(key))||t,t);localStorage.setItem(key,best)}catch{}
 tone(880,.45);actions(place+'위로 완주!', '<p>'+names[0][sel[0]]+' · 3 랩</p><p>주행 기록　'+time(t)+'<br>최고 기록　'+time(best)+'</p>',true)}
 function time(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
-function boost(){if(state==='race'&&t>=0&&energy>=50&&turbo<=0){energy-=50;turbo=1.65;tone(780,.26)}}
+function boost(){if(state==='race'&&t>=0&&energy>=50&&turbo<=0){energy-=50;turbo=1.65;motor?.(true)}}
 function input(k,on){keys[k]=on;if(k===' '&&on)boost()}
-onkeydown=e=>{let k=e.key;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&state==='race')e.preventDefault();if(e.repeat)return
+onkeydown=e=>{let k=e.key;if(k==="Escape"&&!panel.hidden){e.preventDefault();panelOpen(false);return}if(e.target.type==="range"&&k.startsWith("Arrow"))return;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&state==='race')e.preventDefault();if(e.repeat)return
 if((k==='m'||k==='M')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialog.open){musicButton.click();return}
 if(k==='Escape'||k==='p'){if(state==='race'||state==='pause'){e.preventDefault();state==='pause'?resume():pause()}return}
 input(k,true)}
@@ -55740,7 +55829,7 @@ x+=dt*Math.min(1,speed/12)*(steer*(sliding?1.88:1.32)-curve(dist)*speed*.019)
 if(Math.abs(x)>.94){x=Math.sign(x)*.94;speed=Math.max(0,speed-32*dt)}
 let old=dist;dist+=dt*speed
 let j=Math.floor((dist%len)/185)
-if(j*185+95<len&&dist%len>=j*185+95&&old%len<j*185+95&&Math.abs(x-pad(j))<.31){turbo=1.12;tone(920)}
+if(j*185+95<len&&dist%len>=j*185+95&&old%len<j*185+95&&Math.abs(x-pad(j))<.31){turbo=Math.max(turbo,1.12);motor?.(true)}
 rivals.forEach((r,j)=>{r.z+=dt*(r.v+2*sin(t*.7+j));r.x=.62*sin(t*.65+j*3.6)})
 place=1+rivals.filter(r=>r.z>dist).length
 if(dist>=len*3)finish()
@@ -55780,8 +55869,8 @@ v.hidden=!!hd;$('#world').hidden=!hd
 function loop(now){
 let dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
 if(state==='menu'){if(hd)hd.draw(now,dt);else lobby(now)}
-else if(state==='race'){tick(dt);if(hd){hd.draw(now,dt);displayHUD()}else road()}
+else if(state==='race'){tick(dt);motor?.();if(hd){hd.draw(now,dt);displayHUD()}else road()}
 requestAnimationFrame(loop)}
-onresize=resize;update();sound();requestAnimationFrame(loop)
+onresize=resize;update();sound();syncMusic();requestAnimationFrame(loop)
 </script></html>
 
